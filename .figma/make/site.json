@@ -1,0 +1,10 @@
+{
+  "description": "Manage computer product inventories efficiently with a clean, minimalist dashboard featuring searchable tables, detailed product views, and easy add/update options.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
