@@ -112,3 +112,14 @@ export async function deleteProductById(id: string): Promise<void> {
     throw new Error(error.message)
   }
 }
+
+export async function deleteAllProducts(): Promise<void> {
+  const { error } = await supabase
+    .from('products')
+    .delete()
+    .neq('id', '')
+
+  if (error) {
+    throw new Error(error.message)
+  }
+}

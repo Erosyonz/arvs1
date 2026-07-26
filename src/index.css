@@ -31,6 +31,84 @@ button:hover {
   transform: translateY(-1px);
 }
 
+.app-header {
+  flex-wrap: nowrap;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .inventory-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .details-panel {
+    position: static !important;
+  }
+
+  .details-card {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-header {
+    padding: 14px 16px !important;
+    height: auto !important;
+    flex-wrap: wrap;
+  }
+
+  .search-shell {
+    order: 3;
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .header-actions {
+    margin-left: auto;
+  }
+
+  .app-content {
+    padding: 16px !important;
+  }
+
+  .summary-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .inventory-card, .details-card {
+    border-radius: 12px;
+  }
+
+  .table-shell {
+    max-height: none !important;
+    overflow-x: auto !important;
+  }
+
+  .inventory-table {
+    min-width: 720px;
+  }
+}
+
+@media (max-width: 520px) {
+  .app-header {
+    gap: 10px;
+  }
+
+  .header-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .summary-card {
+    padding: 16px 18px;
+  }
+}
+
 .toast-viewport {
   position: fixed;
   top: 20px;

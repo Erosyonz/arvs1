@@ -4,6 +4,7 @@ import {
   insertProduct,
   updateProductById,
   deleteProductById,
+  deleteAllProducts,
   type Category,
   type Product,
   type ProductPayload,
@@ -409,6 +410,59 @@ function ProductModal({ mode, product, onClose, onSave }: {
   )
 }
 
+function ResetDialog({ onConfirm, onCancel }: {
+  onConfirm: () => void; onCancel: () => void
+}) {
+  return (
+    <div onClick={onCancel} style={{
+      position: 'fixed', inset: 0, zIndex: 1000,
+      background: 'rgba(15,23,42,0.28)', backdropFilter: 'blur(3px)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+    }}>
+      <div onClick={e => e.stopPropagation()} style={{
+        background: '#fff', borderRadius: 14, width: 388, padding: '28px 28px 24px',
+        boxShadow: '0 24px 64px rgba(0,0,0,0.14)',
+      }}>
+        <div style={{
+          width: 44, height: 44, borderRadius: 12, background: '#FFF1F2',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          marginBottom: 16, color: '#DC2626',
+        }}>
+          <RefreshIcon />
+        </div>
+        <div style={{ fontSize: 16, fontWeight: 700, color: '#111827', marginBottom: 8, fontFamily: 'Arial, sans-serif' }}>
+          Reset Inventory
+        </div>
+        <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6, fontFamily: 'Arial, sans-serif', marginBottom: 24 }}>
+          This will permanently delete all products from the inventory. This action cannot be undone.
+        </div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button onClick={onCancel} style={{
+            flex: 1, padding: '10px 0', border: '1.5px solid #E5E7EB', borderRadius: 9,
+            background: '#fff', color: '#374151', fontSize: 13, fontFamily: 'Arial, sans-serif',
+            cursor: 'pointer', transition: 'background 0.15s',
+          }}
+            onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = '#F9FAFB'}
+            onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = '#fff'}
+          >
+            Cancel
+          </button>
+          <button onClick={onConfirm} style={{
+            flex: 1, padding: '10px 0', background: '#DC2626', color: '#fff',
+            border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 700,
+            fontFamily: 'Arial, sans-serif', cursor: 'pointer', transition: 'background 0.15s',
+          }}
+            onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = '#B91C1C'}
+            onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = '#DC2626'}
+          >
+            Reset Inventory
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function DeleteDialog({ product, onConfirm, onCancel }: {
   product: Product; onConfirm: () => void; onCancel: () => void
 }) {
@@ -467,6 +521,7 @@ type ModalState =
   | { type: 'add' }
   | { type: 'edit'; product: Product }
   | { type: 'delete'; product: Product }
+  | { type: 'reset' }
 
 export default function App() {
   const [products, setProducts]     = useState<Product[]>([])
@@ -567,14 +622,30 @@ export default function App() {
   }
 
   const closeModal = () => setModal({ type: 'none' })
-  const resetInventory = () => {
-    setSearch('')
+  const openResetDialog = () => setModal({ type: 'reset' })
+
+  async function resetInventory() {
+    setLoading(true)
+    setError(null)
     setSelected(null)
+    setSearch('')
+
+    try {
+      await deleteAllProducts()
+      await loadProducts('')
+      closeModal()
+      showToast('Inventory has been reset successfully.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reset inventory.')
+      await loadProducts('')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#F2F4F7', fontFamily: 'Arial, sans-serif' }}>
-      <header style={{
+    <div className="app-shell" style={{ minHeight: '100vh', background: '#F2F4F7', fontFamily: 'Arial, sans-serif' }}>
+      <header className="app-header" style={{
         background: '#fff', borderBottom: '1px solid #E5E7EB',
         padding: '0 28px', height: 62,
         display: 'flex', alignItems: 'center', gap: 16,
@@ -592,7 +663,7 @@ export default function App() {
 
         <div style={{ width: 1, height: 28, background: '#E5E7EB', flexShrink: 0 }} />
 
-        <div style={{ position: 'relative', flex: 1 }}>
+        <div className="search-shell" style={{ position: 'relative', flex: 1, minWidth: 0 }}>
           <span style={{
             position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)',
             color: '#9CA3AF', display: 'flex', pointerEvents: 'none',
@@ -600,6 +671,7 @@ export default function App() {
             <SearchIcon />
           </span>
           <input
+            className="search-input"
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search products by name or category…"
@@ -615,40 +687,27 @@ export default function App() {
           />
         </div>
 
-        <button
-          onClick={() => setModal({ type: 'add' })}
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: 8,
-            padding: '10px 16px', borderRadius: 11, border: '1.5px solid #2563EB',
-            background: '#2563EB', color: '#fff', fontSize: 13, fontWeight: 700,
-            cursor: 'pointer', fontFamily: 'Arial, sans-serif', transition: 'background 0.15s',
-          }}
-          onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = '#1D4ED8'}
-          onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = '#2563EB'}
-        >
-          <PlusIcon />
-          Add Product
-        </button>
-
-        <MoreMenu
-          hasSelection={!!selected}
-          onAdd={() => setModal({ type: 'add' })}
-          onUpdate={() => selected && setModal({ type: 'edit', product: selected })}
-          onDelete={() => selected && setModal({ type: 'delete', product: selected })}
-          onReset={resetInventory}
-        />
+        <div className="header-actions">
+          <MoreMenu
+            hasSelection={!!selected}
+            onAdd={() => setModal({ type: 'add' })}
+            onUpdate={() => selected && setModal({ type: 'edit', product: selected })}
+            onDelete={() => selected && setModal({ type: 'delete', product: selected })}
+            onReset={openResetDialog}
+          />
+        </div>
       </header>
 
-      <div style={{ padding: '20px 24px', maxWidth: 1440, margin: '0 auto', boxSizing: 'border-box' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 18 }}>
+      <div className="app-content" style={{ padding: '20px 24px', maxWidth: 1440, margin: '0 auto', boxSizing: 'border-box' }}>
+        <div className="summary-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 18 }}>
           <SummaryCard title="Total inventory" value={`${products.length} items`} label="Updated in real time" accent="#2563EB" />
           <SummaryCard title="Low stock" value={`${lowStockCount}`} label="Items with 10 or fewer units" accent={lowStockCount ? '#DC2626' : '#16A34A'} />
           <SummaryCard title="Total retail value" value={fmt(totalRetail)} label="Estimated store value" accent="#0369A1" />
           <SummaryCard title="Avg. margin" value={`${averageMargin.toFixed(1)}%`} label="Per product average" accent="#15803D" />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '75fr 25fr', gap: 16 }}>
-          <div style={{
+        <div className="inventory-grid" style={{ display: 'grid', gridTemplateColumns: '75fr 25fr', gap: 16 }}>
+          <div className="inventory-card" style={{
             background: '#fff', borderRadius: 12,
             border: '1px solid #E5E7EB', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', overflow: 'hidden',
           }}>
@@ -667,20 +726,6 @@ export default function App() {
                   {selected && !loading && !error && <span style={{ marginLeft: 8, color: '#2563EB', fontWeight: 600 }}>· 1 selected</span>}
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                <button
-                  onClick={() => loadProducts(search)}
-                  style={{
-                    padding: '9px 14px', borderRadius: 10, border: '1.5px solid #E5E7EB',
-                    background: '#F9FAFB', color: '#374151', cursor: 'pointer', fontSize: 12,
-                    fontFamily: 'Arial, sans-serif', transition: 'background 0.15s',
-                  }}
-                  onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = '#EFF6FF'}
-                  onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = '#F9FAFB'}
-                >
-                  Refresh
-                </button>
-              </div>
             </div>
 
             {error && (
@@ -689,8 +734,8 @@ export default function App() {
               </div>
             )}
 
-            <div style={{ overflowY: 'auto', maxHeight: 'calc(100vh - 220px)' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+            <div className="table-shell" style={{ overflowY: 'auto', maxHeight: 'calc(100vh - 220px)' }}>
+              <table className="inventory-table" style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', minWidth: 720 }}>
                 <colgroup>
                   <col style={{ width: 36 }} />
                   <col />
@@ -776,8 +821,8 @@ export default function App() {
             </div>
           </div>
 
-          <div style={{ position: 'sticky', top: 82, alignSelf: 'start' }}>
-            <div style={{
+          <div className="details-panel" style={{ position: 'sticky', top: 82, alignSelf: 'start' }}>
+            <div className="details-card" style={{
               background: '#fff', borderRadius: 12,
               border: '1px solid #E5E7EB',
               boxShadow: '0 1px 4px rgba(0,0,0,0.05)', overflow: 'hidden',
@@ -797,9 +842,10 @@ export default function App() {
                   </div>
 
                   {[
+                    { icon: <TagIcon />, label: 'Product Name', value: selected.name, fontWeight: 600 },
                     { icon: <TagIcon />, label: 'Category', value: selected.category, fontWeight: 500 },
-                    { icon: <PesoIcon />, label: 'Retail Price', value: fmt(selected.retailPrice), fontWeight: 700 },
-                    { icon: <PesoIcon />, label: 'Wholesale Price', value: fmt(selected.wholesalePrice), fontWeight: 800 },
+                    { icon: <PesoIcon />, label: 'Retail Price (₱)', value: fmt(selected.retailPrice), fontWeight: 700 },
+                    { icon: <PesoIcon />, label: 'Wholesale Price (₱)', value: fmt(selected.wholesalePrice), fontWeight: 800 },
                     { icon: <BoxStackIcon />, label: 'Stocks', value: `${selected.stocks} Units`, fontWeight: 500 },
                   ].map(row => (
                     <div key={row.label} style={{
@@ -834,34 +880,6 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-                    <button
-                      onClick={() => setModal({ type: 'edit', product: selected })}
-                      style={{
-                        flex: 1, padding: '8px 0', background: '#EFF6FF', color: '#2563EB',
-                        border: '1px solid #BFDBFE', borderRadius: 8, fontSize: 12, fontWeight: 700,
-                        cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
-                        fontFamily: 'Arial, sans-serif', transition: 'background 0.15s',
-                      }}
-                      onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = '#DBEAFE'}
-                      onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = '#EFF6FF'}
-                    >
-                      <EditIcon /> Edit
-                    </button>
-                    <button
-                      onClick={() => setModal({ type: 'delete', product: selected })}
-                      style={{
-                        flex: 1, padding: '8px 0', background: '#FFF1F2', color: '#DC2626',
-                        border: '1px solid #FECDD3', borderRadius: 8, fontSize: 12, fontWeight: 700,
-                        cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
-                        fontFamily: 'Arial, sans-serif', transition: 'background 0.15s',
-                      }}
-                      onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = '#FFE4E6'}
-                      onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = '#FFF1F2'}
-                    >
-                      <TrashIcon /> Delete
-                    </button>
-                  </div>
                 </div>
               ) : (
                 <div style={{
@@ -898,6 +916,11 @@ export default function App() {
       {modal.type === 'delete' && (
         <DeleteDialog product={modal.product} onConfirm={deleteProduct} onCancel={closeModal} />
       )}
+      {modal.type === 'reset' && (
+        <ResetDialog onConfirm={resetInventory} onCancel={closeModal} />
+      )}
     </div>
   )
 }
+
+
