@@ -131,18 +131,32 @@ function StockChip({ n }: { n: number }) {
   )
 }
 
-function SummaryCard({ title, value, label, accent }: {
+function SummaryCard({ title, value, label, accent, onClick }: {
   title: string
   value: string
   label: string
   accent: string
+  onClick?: () => void
 }) {
   return (
-    <div className="summary-card" style={{
-      background: '#fff', borderRadius: 16, padding: '20px 22px',
-      border: '1px solid #E5E7EB', boxShadow: '0 10px 34px rgba(15,23,42,0.06)',
-      display: 'flex', flexDirection: 'column', gap: 8,
-    }}>
+    <div
+      className="summary-card"
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onClick()
+        }
+      } : undefined}
+      style={{
+        background: '#fff', borderRadius: 16, padding: '20px 22px',
+        border: '1px solid #E5E7EB', boxShadow: '0 10px 34px rgba(15,23,42,0.06)',
+        display: 'flex', flexDirection: 'column', gap: 8,
+        cursor: onClick ? 'pointer' : 'default',
+      }}
+    >
       <span style={{ fontSize: 12, fontWeight: 700, color: '#6B7280', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
         {title}
       </span>
@@ -152,10 +166,13 @@ function SummaryCard({ title, value, label, accent }: {
   )
 }
 
-function Toast({ message }: { message: string }) {
+type ToastTone = 'default' | 'success' | 'error'
+
+function Toast({ message, tone }: { message: string; tone: ToastTone }) {
+  const bg = tone === 'success' ? '#166534' : tone === 'error' ? '#991B1B' : '#111827'
   return (
     <div className="toast-viewport">
-      <div className="toast-message">{message}</div>
+      <div className="toast-message" style={{ background: bg }}>{message}</div>
     </div>
   )
 }
@@ -246,6 +263,76 @@ function MoreMenu({ onAdd, onUpdate, onDelete, onReset, hasSelection }: {
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+function LowStockModal({ products, onClose }: { products: Product[]; onClose: () => void }) {
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
+
+  return (
+    <div onClick={onClose} style={{
+      position: 'fixed', inset: 0, zIndex: 1000,
+      background: 'rgba(15,23,42,0.28)', backdropFilter: 'blur(3px)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
+    }}>
+      <div onClick={e => e.stopPropagation()} style={{
+        background: '#fff', borderRadius: 14, width: 'min(640px, 100%)',
+        boxShadow: '0 24px 64px rgba(0,0,0,0.14)', border: '1px solid #E5E7EB', overflow: 'hidden',
+      }}>
+        <div style={{ padding: '18px 20px', borderBottom: '1px solid #F3F4F6', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', fontFamily: 'Arial, sans-serif' }}>Low Stock Products</div>
+            <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 2, fontFamily: 'Arial, sans-serif' }}>Products with 10 or fewer units</div>
+          </div>
+          <button onClick={onClose} style={{
+            border: 'none', background: '#F3F4F6', borderRadius: 8,
+            width: 30, height: 30, cursor: 'pointer', color: '#6B7280',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <CloseIcon />
+          </button>
+        </div>
+
+        <div style={{ padding: '16px 20px' }}>
+          {products.length === 0 ? (
+            <div style={{ padding: '20px 0', textAlign: 'center', color: '#6B7280', fontSize: 13, fontFamily: 'Arial, sans-serif' }}>
+              No low stock products found.
+            </div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 480 }}>
+                <thead>
+                  <tr style={{ background: '#F9FAFB' }}>
+                    {['Product Name', 'Category', 'Stocks', 'Retail Price (₱)'].map(label => (
+                      <th key={label} style={{ padding: '10px 12px', textAlign: label === 'Retail Price (₱)' ? 'right' : 'left', fontSize: 11, fontWeight: 700, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.map(product => (
+                    <tr key={product.id} style={{ borderTop: '1px solid #F3F4F6' }}>
+                      <td style={{ padding: '10px 12px', fontSize: 13, color: '#111827', fontWeight: 600 }}>{product.name}</td>
+                      <td style={{ padding: '10px 12px', fontSize: 13, color: '#374151' }}><Badge cat={product.category} /></td>
+                      <td style={{ padding: '10px 12px', fontSize: 13, color: '#111827' }}>{product.stocks}</td>
+                      <td style={{ padding: '10px 12px', fontSize: 13, color: '#111827', textAlign: 'right', fontWeight: 700 }}>{fmt(product.retailPrice)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
@@ -531,7 +618,8 @@ export default function App() {
   const [modal, setModal]           = useState<ModalState>({ type: 'none' })
   const [loading, setLoading]       = useState(false)
   const [error, setError]           = useState<string | null>(null)
-  const [toast, setToast]           = useState<string | null>(null)
+  const [toast, setToast]           = useState<{ message: string; tone: ToastTone } | null>(null)
+  const [showLowStockModal, setShowLowStockModal] = useState(false)
 
   useEffect(() => {
     loadProducts(search)
@@ -544,12 +632,13 @@ export default function App() {
     return () => window.clearTimeout(timer)
   }, [toast])
 
-  const showToast = (message: string) => setToast(message)
+  const showToast = (message: string, tone: ToastTone = 'default') => setToast({ message, tone })
 
   const totalRetail = products.reduce((sum, product) => sum + product.retailPrice, 0)
   const totalWholesale = products.reduce((sum, product) => sum + product.wholesalePrice, 0)
   const totalMargin = totalRetail - totalWholesale
-  const lowStockCount = products.filter(product => product.stocks <= 10).length
+  const lowStockProducts = products.filter(product => product.stocks <= 10)
+  const lowStockCount = lowStockProducts.length
   const averageMargin = products.length ? (totalMargin / products.length) : 0
 
   async function loadProducts(searchTerm = '') {
@@ -575,9 +664,11 @@ export default function App() {
       closeModal()
       await loadProducts(search)
       setSelected(created)
-      showToast('Product added successfully')
+      showToast('Product added successfully', 'success')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to add product.')
+      const message = err instanceof Error ? err.message : 'Unable to add product.'
+      setError(message)
+      showToast(message, 'error')
     } finally {
       setLoading(false)
     }
@@ -594,9 +685,11 @@ export default function App() {
       closeModal()
       await loadProducts(search)
       setSelected(updated)
-      showToast('Product updated successfully')
+      showToast('Product updated successfully', 'success')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to update product.')
+      const message = err instanceof Error ? err.message : 'Unable to update product.'
+      setError(message)
+      showToast(message, 'error')
     } finally {
       setLoading(false)
     }
@@ -613,9 +706,11 @@ export default function App() {
       closeModal()
       await loadProducts(search)
       setSelected(null)
-      showToast('Product deleted successfully')
+      showToast('Product deleted successfully', 'success')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to delete product.')
+      const message = err instanceof Error ? err.message : 'Unable to delete product.'
+      setError(message)
+      showToast(message, 'error')
     } finally {
       setLoading(false)
     }
@@ -634,15 +729,17 @@ export default function App() {
       await deleteAllProducts()
       await loadProducts('')
       closeModal()
-      showToast('Inventory has been reset successfully.')
+      showToast('Inventory has been reset successfully.', 'success')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to reset inventory.')
+      const message = err instanceof Error ? err.message : 'Unable to reset inventory.'
+      console.error('Reset failed:', err)
+      setError(message)
+      showToast(message, 'error')
       await loadProducts('')
     } finally {
       setLoading(false)
     }
   }
-
   return (
     <div className="app-shell" style={{ minHeight: '100vh', background: '#F2F4F7', fontFamily: 'Arial, sans-serif' }}>
       <header className="app-header" style={{
@@ -701,7 +798,7 @@ export default function App() {
       <div className="app-content" style={{ padding: '20px 24px', maxWidth: 1440, margin: '0 auto', boxSizing: 'border-box' }}>
         <div className="summary-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 18 }}>
           <SummaryCard title="Total inventory" value={`${products.length} items`} label="Updated in real time" accent="#2563EB" />
-          <SummaryCard title="Low stock" value={`${lowStockCount}`} label="Items with 10 or fewer units" accent={lowStockCount ? '#DC2626' : '#16A34A'} />
+          <SummaryCard title="Low stock" value={`${lowStockCount}`} label="Items with 10 or fewer units" accent={lowStockCount ? '#DC2626' : '#16A34A'} onClick={() => setShowLowStockModal(true)} />
           <SummaryCard title="Total retail value" value={fmt(totalRetail)} label="Estimated store value" accent="#0369A1" />
           <SummaryCard title="Avg. margin" value={`${averageMargin.toFixed(1)}%`} label="Per product average" accent="#15803D" />
         </div>
@@ -905,7 +1002,11 @@ export default function App() {
         </div>
       </div>
 
-      {toast && <Toast message={toast} />}
+      {toast && <Toast message={toast.message} tone={toast.tone} />}
+
+      {showLowStockModal && (
+        <LowStockModal products={lowStockProducts} onClose={() => setShowLowStockModal(false)} />
+      )}
 
       {modal.type === 'add' && (
         <ProductModal mode="add" onClose={closeModal} onSave={addProduct} />

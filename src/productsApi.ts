@@ -114,12 +114,24 @@ export async function deleteProductById(id: string): Promise<void> {
 }
 
 export async function deleteAllProducts(): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('products')
-    .delete()
-    .neq('id', '')
+    .select('id')
 
   if (error) {
     throw new Error(error.message)
+  }
+
+  const ids = (data ?? []).map(item => item.id).filter(Boolean)
+
+  for (const id of ids) {
+    const { error: deleteError } = await supabase
+      .from('products')
+      .delete()
+      .eq('id', id)
+
+    if (deleteError) {
+      throw new Error(deleteError.message)
+    }
   }
 }
