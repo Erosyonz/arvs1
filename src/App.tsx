@@ -9,11 +9,54 @@ import {
   type Product,
   type ProductPayload,
 } from './productsApi'
+import laptopImage from './assets/laptop.png'
+import desktopImage from './assets/desktop.png'
+import monitorImage from './assets/monitor.png'
+import peripheralsImage from './assets/peripherals.png'
+import storageImage from './assets/storage.png'
+import networkingImage from './assets/networking.png'
+import componentsImage from './assets/components.png'
+import fallbackImage from './assets/no-image.png'
 
 const CATEGORIES: Category[] = ['Laptop', 'Desktop', 'Monitor', 'Peripherals', 'Storage', 'Networking', 'Components']
 
 const fmt = (n: number) =>
   '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+const CATEGORY_IMAGES: Record<Category, string> = {
+  Laptop: laptopImage,
+  Desktop: desktopImage,
+  Monitor: monitorImage,
+  Peripherals: peripheralsImage,
+  Storage: storageImage,
+  Networking: networkingImage,
+  Components: componentsImage,
+}
+
+function getProductImage(product: Product) {
+  const search = `${product.name} ${product.category}`.toLowerCase()
+
+  if (/(macbook|laptop|notebook|ultrabook|thinkpad|surface|chromebook)/.test(search)) return laptopImage
+  if (/(desktop|tower|mini pc|all[- ]in[- ]one|pc)/.test(search)) return desktopImage
+  if (/(monitor|display|screen|led|oled|curved)/.test(search)) return monitorImage
+  if (/(keyboard|mouse|headset|printer|speaker|webcam|camera|accessory|peripheral)/.test(search)) return peripheralsImage
+  if (/(ssd|hdd|drive|storage|nas|array)/.test(search)) return storageImage
+  if (/(router|switch|access point|modem|network|ethernet|wifi)/.test(search)) return networkingImage
+  if (/(cpu|gpu|ram|motherboard|chip|processor|cooler|psu|case)/.test(search)) return componentsImage
+
+  return CATEGORY_IMAGES[product.category] ?? fallbackImage
+}
+
+function ProductImage({ src, alt, size = 46 }: { src: string; alt: string; size?: number }) {
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className="product-image-thumb"
+      style={{ width: size, height: size, objectFit: 'cover', borderRadius: 10, border: '1px solid #E5E7EB', background: '#F9FAFB', flexShrink: 0 }}
+    />
+  )
+}
 
 const SearchIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -896,7 +939,10 @@ export default function App() {
                           {i + 1}
                         </td>
                         <td style={{ padding: '11px 14px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          <span style={{ fontSize: 13, fontWeight: 600, color: '#111827' }}>{p.name}</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                            <ProductImage src={getProductImage(p)} alt={p.name} size={42} />
+                            <span style={{ fontSize: 13, fontWeight: 600, color: '#111827', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+                          </div>
                         </td>
                         <td style={{ padding: '11px 14px' }}>
                           <Badge cat={p.category} />
@@ -933,9 +979,14 @@ export default function App() {
 
               {selected ? (
                 <div style={{ padding: '20px 18px' }}>
-                  <Badge cat={selected.category} />
-                  <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', lineHeight: 1.35, margin: '10px 0 18px' }}>
-                    {selected.name}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                    <ProductImage src={getProductImage(selected)} alt={selected.name} size={72} />
+                    <div style={{ flex: 1 }}>
+                      <Badge cat={selected.category} />
+                      <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', lineHeight: 1.35, marginTop: 8 }}>
+                        {selected.name}
+                      </div>
+                    </div>
                   </div>
 
                   {[

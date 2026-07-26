@@ -14,6 +14,11 @@ body {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+.product-image-thumb {
+  object-fit: cover;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+}
+
 .summary-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 16px 38px rgba(15, 23, 42, 0.08);
@@ -106,6 +111,11 @@ button:hover {
 
   .summary-card {
     padding: 16px 18px;
+  }
+
+  .product-image-thumb {
+    width: 48px !important;
+    height: 48px !important;
   }
 }
 
