@@ -1008,7 +1008,7 @@ export default function App() {
                     { icon: <TagIcon />, label: 'Product Name', value: selected.name, fontWeight: 600 },
                     { icon: <TagIcon />, label: 'Category', value: selected.category, fontWeight: 500 },
                     { icon: <PesoIcon />, label: 'Retail Price (₱)', value: fmt(selected.retailPrice), fontWeight: 700 },
-                    { icon: <PesoIcon />, label: 'Wholesale Price (₱)', value: fmt(selected.wholesalePrice), fontWeight: 800 },
+                    { icon: <PesoIcon />, label: 'Wholesale Price (₱)', value: fmt(selected.wholesalePrice), fontWeight: 700 },
                     { icon: <BoxStackIcon />, label: 'Stocks', value: `${selected.stocks} Units`, fontWeight: 500 },
                   ].map(row => (
                     <div key={row.label} style={{
