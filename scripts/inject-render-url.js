@@ -10,10 +10,6 @@ if (!fs.existsSync(INDEX)) {
 
 let html = fs.readFileSync(INDEX, 'utf8')
 const placeholder = '%%RENDER_URL%%'
-if (!html.includes(placeholder)) {
-  console.log('No render URL placeholder found in index.html — nothing to do.')
-  process.exit(0)
-}
 
 // Common env vars that may contain the public URL on Render or other platforms
 const candidates = [
@@ -37,6 +33,15 @@ if (!renderUrl) {
 // normalize (no trailing slash)
 renderUrl = renderUrl.replace(/\/$/, '')
 
-html = html.replaceAll(placeholder, renderUrl)
+// Replace placeholder if present, otherwise replace known fallback or any onrender URL
+if (html.includes(placeholder)) {
+  html = html.replaceAll(placeholder, renderUrl)
+} else {
+  // replace our default fallback string if present
+  html = html.replaceAll('https://my-project.onrender.com', renderUrl)
+  // also replace any previous onrender.com occurrences
+  html = html.replace(/https:\/\/[^\s"']+onrender\.com/gi, renderUrl)
+}
+
 fs.writeFileSync(INDEX, html, 'utf8')
 console.log('Injected Render URL into index.html:', renderUrl)
