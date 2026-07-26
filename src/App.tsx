@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect } from 'react'
+﻿import { useState, useRef, useEffect, type ReactNode } from 'react'
 import {
   fetchProducts,
   insertProduct,
@@ -130,6 +130,44 @@ function StockChip({ n }: { n: number }) {
   )
 }
 
+function SummaryCard({ title, value, label, accent }: {
+  title: string
+  value: string
+  label: string
+  accent: string
+}) {
+  return (
+    <div className="summary-card" style={{
+      background: '#fff', borderRadius: 16, padding: '20px 22px',
+      border: '1px solid #E5E7EB', boxShadow: '0 10px 34px rgba(15,23,42,0.06)',
+      display: 'flex', flexDirection: 'column', gap: 8,
+    }}>
+      <span style={{ fontSize: 12, fontWeight: 700, color: '#6B7280', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+        {title}
+      </span>
+      <span style={{ fontSize: 28, fontWeight: 800, color: '#111827' }}>{value}</span>
+      <span style={{ fontSize: 12, color: accent }}>{label}</span>
+    </div>
+  )
+}
+
+function Toast({ message }: { message: string }) {
+  return (
+    <div className="toast-viewport">
+      <div className="toast-message">{message}</div>
+    </div>
+  )
+}
+
+type MenuItem = {
+  label: string
+  icon: ReactNode
+  action: () => void
+  color: string
+  hoverBg: string
+  disabled: boolean
+}
+
 function MoreMenu({ onAdd, onUpdate, onDelete, onReset, hasSelection }: {
   onAdd: () => void
   onUpdate: () => void
@@ -148,10 +186,7 @@ function MoreMenu({ onAdd, onUpdate, onDelete, onReset, hasSelection }: {
     return () => document.removeEventListener('mousedown', fn)
   }, [])
 
-  const items: Array<null | {
-    label: string; icon: React.ReactNode; action: () => void
-    color: string; hoverBg: string; disabled: boolean
-  }> = [
+  const items: Array<null | MenuItem> = [
     { label: 'Add Product',     icon: <PlusIcon />,   action: onAdd,    color: '#2563EB', hoverBg: '#EFF6FF', disabled: false },
     { label: 'Update Product',  icon: <EditIcon />,   action: onUpdate, color: hasSelection ? '#374151' : '#C4C9D4', hoverBg: '#F9FAFB', disabled: !hasSelection },
     { label: 'Delete Product',  icon: <TrashIcon />,  action: onDelete, color: hasSelection ? '#DC2626' : '#C4C9D4', hoverBg: '#FFF1F2', disabled: !hasSelection },
@@ -229,10 +264,10 @@ function ProductModal({ mode, product, onClose, onSave }: {
 
   function validate() {
     const e: Record<string, string> = {}
-    if (!name.trim())                                        e.name = 'Required'
-    if (!retail || isNaN(+retail) || +retail <= 0)          e.retail = 'Enter a valid amount'
-    if (!wholesale || isNaN(+wholesale) || +wholesale <= 0) e.wholesale = 'Enter a valid amount'
-    if (!stocks || isNaN(+stocks) || +stocks < 0)           e.stocks = 'Enter a valid quantity'
+    if (!name.trim())                                         e.name = 'Required'
+    if (!retail || isNaN(+retail) || +retail <= 0)           e.retail = 'Enter a valid amount'
+    if (!wholesale || isNaN(+wholesale) || +wholesale <= 0)    e.wholesale = 'Enter a valid amount'
+    if (!stocks || isNaN(+stocks) || +stocks < 0)             e.stocks = 'Enter a valid quantity'
     setErr(e)
     return !Object.keys(e).length
   }
@@ -441,11 +476,26 @@ export default function App() {
   const [modal, setModal]           = useState<ModalState>({ type: 'none' })
   const [loading, setLoading]       = useState(false)
   const [error, setError]           = useState<string | null>(null)
+  const [toast, setToast]           = useState<string | null>(null)
 
   useEffect(() => {
     loadProducts(search)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search])
+
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 3000)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+
+  const showToast = (message: string) => setToast(message)
+
+  const totalRetail = products.reduce((sum, product) => sum + product.retailPrice, 0)
+  const totalWholesale = products.reduce((sum, product) => sum + product.wholesalePrice, 0)
+  const totalMargin = totalRetail - totalWholesale
+  const lowStockCount = products.filter(product => product.stocks <= 10).length
+  const averageMargin = products.length ? (totalMargin / products.length) : 0
 
   async function loadProducts(searchTerm = '') {
     setLoading(true)
@@ -470,6 +520,7 @@ export default function App() {
       closeModal()
       await loadProducts(search)
       setSelected(created)
+      showToast('Product added successfully')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to add product.')
     } finally {
@@ -488,6 +539,7 @@ export default function App() {
       closeModal()
       await loadProducts(search)
       setSelected(updated)
+      showToast('Product updated successfully')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to update product.')
     } finally {
@@ -505,6 +557,8 @@ export default function App() {
       await deleteProductById(modal.product.id)
       closeModal()
       await loadProducts(search)
+      setSelected(null)
+      showToast('Product deleted successfully')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to delete product.')
     } finally {
@@ -561,6 +615,21 @@ export default function App() {
           />
         </div>
 
+        <button
+          onClick={() => setModal({ type: 'add' })}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 8,
+            padding: '10px 16px', borderRadius: 11, border: '1.5px solid #2563EB',
+            background: '#2563EB', color: '#fff', fontSize: 13, fontWeight: 700,
+            cursor: 'pointer', fontFamily: 'Arial, sans-serif', transition: 'background 0.15s',
+          }}
+          onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = '#1D4ED8'}
+          onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = '#2563EB'}
+        >
+          <PlusIcon />
+          Add Product
+        </button>
+
         <MoreMenu
           hasSelection={!!selected}
           onAdd={() => setModal({ type: 'add' })}
@@ -570,233 +639,255 @@ export default function App() {
         />
       </header>
 
-      <div style={{
-        display: 'grid', gridTemplateColumns: '75fr 25fr',
-        gap: 16, padding: '20px 24px',
-        maxWidth: 1440, margin: '0 auto', boxSizing: 'border-box',
-      }}>
-        <div style={{
-          background: '#fff', borderRadius: 12,
-          border: '1px solid #E5E7EB',
-          boxShadow: '0 1px 4px rgba(0,0,0,0.05)', overflow: 'hidden',
-        }}>
-          <div style={{
-            padding: '12px 18px', borderBottom: '1px solid #F3F4F6',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: '#111827' }}>Product Inventory</span>
-            <span style={{ fontSize: 11, color: '#9CA3AF' }}>
-              {loading
-                ? 'Loading products…'
-                : error
-                  ? 'Error loading products'
-                  : search ? `${products.length} result${products.length !== 1 ? 's' : ''}` : `${products.length} items`}
-              {selected && !loading && !error && <span style={{ marginLeft: 8, color: '#2563EB', fontWeight: 600 }}>· 1 selected</span>}
-            </span>
-          </div>
-
-          {error && (
-            <div style={{ padding: '12px 18px', color: '#B91C1C', fontSize: 12, borderBottom: '1px solid #F3F4F6' }}>
-              {error}
-            </div>
-          )}
-
-          <div style={{ overflowY: 'auto', maxHeight: 'calc(100vh - 152px)' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
-              <colgroup>
-                <col style={{ width: 36 }} />
-                <col />
-                <col style={{ width: 130 }} />
-                <col style={{ width: 160 }} />
-                <col style={{ width: 160 }} />
-                <col style={{ width: 90 }} />
-              </colgroup>
-
-              <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
-                <tr style={{ background: '#F9FAFB', borderBottom: '2px solid #E5E7EB' }}>
-                  {[
-                    { label: '#',                  align: 'center' },
-                    { label: 'Product Name',        align: 'left'   },
-                    { label: 'Category',            align: 'left'   },
-                    { label: 'Retail Price (₱)',    align: 'right'  },
-                    { label: 'Wholesale Price (₱)', align: 'right'  },
-                    { label: 'Stocks',              align: 'center' },
-                  ].map(col => (
-                    <th key={col.label} style={{
-                      padding: '9px 14px',
-                      textAlign: col.align as 'left' | 'right' | 'center',
-                      fontSize: 10, fontWeight: 700, color: '#6B7280',
-                      textTransform: 'uppercase', letterSpacing: '0.07em',
-                      whiteSpace: 'nowrap',
-                    }}>
-                      {col.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-
-              <tbody>
-                {products.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} style={{ padding: '56px 16px', textAlign: 'center', color: '#9CA3AF', fontSize: 13 }}>
-                      {loading ? 'Loading products…' : search ? 'No products match your search.' : 'No products available.'}
-                    </td>
-                  </tr>
-                ) : products.map((p, i) => {
-                  const isSel  = selected?.id === p.id
-                  const isHov  = hoveredRow === p.id
-                  const isEven = i % 2 === 0
-                  return (
-                    <tr
-                      key={p.id}
-                      onClick={() => setSelected(prev => prev?.id === p.id ? null : p)}
-                      onMouseEnter={() => setHoveredRow(p.id)}
-                      onMouseLeave={() => setHoveredRow(null)}
-                      style={{
-                        background: isSel
-                          ? '#EFF6FF'
-                          : isHov ? '#F5F8FF'
-                          : isEven ? '#fff' : '#FAFAFA',
-                        borderBottom: '1px solid #F3F4F6',
-                        cursor: 'pointer', transition: 'background 0.1s',
-                        boxShadow: isSel ? 'inset 3px 0 0 #2563EB' : 'none',
-                      }}
-                    >
-                      <td style={{ padding: '11px 14px', textAlign: 'center', fontSize: 11, color: '#C4C9D4', fontWeight: 600 }}>
-                        {i + 1}
-                      </td>
-                      <td style={{ padding: '11px 14px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        <span style={{ fontSize: 13, fontWeight: 600, color: '#111827' }}>{p.name}</span>
-                      </td>
-                      <td style={{ padding: '11px 14px' }}>
-                        <Badge cat={p.category} />
-                      </td>
-                      <td style={{ padding: '11px 18px 11px 14px', textAlign: 'right', fontSize: 13, fontWeight: 700, color: '#111827', whiteSpace: 'nowrap' }}>
-                        {fmt(p.retailPrice)}
-                      </td>
-                      <td style={{ padding: '11px 18px 11px 14px', textAlign: 'right', fontSize: 13, fontWeight: 800, color: '#374151', whiteSpace: 'nowrap' }}>
-                        {fmt(p.wholesalePrice)}
-                      </td>
-                      <td style={{ padding: '11px 14px', textAlign: 'center' }}>
-                        <StockChip n={p.stocks} />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+      <div style={{ padding: '20px 24px', maxWidth: 1440, margin: '0 auto', boxSizing: 'border-box' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 18 }}>
+          <SummaryCard title="Total inventory" value={`${products.length} items`} label="Updated in real time" accent="#2563EB" />
+          <SummaryCard title="Low stock" value={`${lowStockCount}`} label="Items with 10 or fewer units" accent={lowStockCount ? '#DC2626' : '#16A34A'} />
+          <SummaryCard title="Total retail value" value={fmt(totalRetail)} label="Estimated store value" accent="#0369A1" />
+          <SummaryCard title="Avg. margin" value={`${averageMargin.toFixed(1)}%`} label="Per product average" accent="#15803D" />
         </div>
 
-        <div style={{ position: 'sticky', top: 82, alignSelf: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '75fr 25fr', gap: 16 }}>
           <div style={{
             background: '#fff', borderRadius: 12,
-            border: '1px solid #E5E7EB',
-            boxShadow: '0 1px 4px rgba(0,0,0,0.05)', overflow: 'hidden',
+            border: '1px solid #E5E7EB', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', overflow: 'hidden',
           }}>
-            <div style={{ padding: '12px 18px', borderBottom: '1px solid #F3F4F6' }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#111827' }}>Product Details</div>
-              <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 1 }}>
-                {selected ? 'Selected product' : 'No product selected'}
+            <div style={{
+              padding: '16px 20px', borderBottom: '1px solid #F3F4F6',
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+            }}>
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: '#111827' }}>Product Inventory</div>
+                <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 4 }}>
+                  {loading
+                    ? 'Loading products…'
+                    : error
+                      ? 'Could not load products'
+                      : search ? `${products.length} result${products.length !== 1 ? 's' : ''}` : `${products.length} items`}
+                  {selected && !loading && !error && <span style={{ marginLeft: 8, color: '#2563EB', fontWeight: 600 }}>· 1 selected</span>}
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <button
+                  onClick={() => loadProducts(search)}
+                  style={{
+                    padding: '9px 14px', borderRadius: 10, border: '1.5px solid #E5E7EB',
+                    background: '#F9FAFB', color: '#374151', cursor: 'pointer', fontSize: 12,
+                    fontFamily: 'Arial, sans-serif', transition: 'background 0.15s',
+                  }}
+                  onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = '#EFF6FF'}
+                  onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = '#F9FAFB'}
+                >
+                  Refresh
+                </button>
               </div>
             </div>
 
-            {selected ? (
-              <div style={{ padding: '20px 18px' }}>
-                <Badge cat={selected.category} />
-                <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', lineHeight: 1.35, margin: '10px 0 18px' }}>
-                  {selected.name}
-                </div>
-
-                {[
-                  { icon: <TagIcon />, label: 'Category', value: selected.category, fontWeight: 500 },
-                  { icon: <PesoIcon />, label: 'Retail Price', value: fmt(selected.retailPrice), fontWeight: 700 },
-                  { icon: <PesoIcon />, label: 'Wholesale Price', value: fmt(selected.wholesalePrice), fontWeight: 800 },
-                  { icon: <BoxStackIcon />, label: 'Stocks', value: `${selected.stocks} Units`, fontWeight: 500 },
-                ].map(row => (
-                  <div key={row.label} style={{
-                    display: 'flex', alignItems: 'flex-start', gap: 9,
-                    padding: '10px 0', borderBottom: '1px solid #F3F4F6',
-                  }}>
-                    <span style={{ color: '#9CA3AF', marginTop: 2, flexShrink: 0 }}>{row.icon}</span>
-                    <div>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>
-                        {row.label}
-                      </div>
-                      <div style={{ fontSize: 13, color: '#111827', fontWeight: row.fontWeight }}>
-                        {row.value}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-
-                <div style={{
-                  marginTop: 16, padding: '14px 14px',
-                  background: 'linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 100%)',
-                  borderRadius: 10, border: '1px solid #BBF7D0',
-                }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: '#16A34A', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>
-                    Gross Margin
-                  </div>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: '#15803D', letterSpacing: '-0.3px' }}>
-                    {fmt(selected.retailPrice - selected.wholesalePrice)}
-                  </div>
-                  <div style={{ fontSize: 11, color: '#4ADE80', marginTop: 3 }}>
-                    {((selected.retailPrice - selected.wholesalePrice) / selected.retailPrice * 100).toFixed(1)}% margin per unit
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-                  <button
-                    onClick={() => setModal({ type: 'edit', product: selected })}
-                    style={{
-                      flex: 1, padding: '8px 0', background: '#EFF6FF', color: '#2563EB',
-                      border: '1px solid #BFDBFE', borderRadius: 8, fontSize: 12, fontWeight: 700,
-                      cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
-                      fontFamily: 'Arial, sans-serif', transition: 'background 0.15s',
-                    }}
-                    onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = '#DBEAFE'}
-                    onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = '#EFF6FF'}
-                  >
-                    <EditIcon /> Edit
-                  </button>
-                  <button
-                    onClick={() => setModal({ type: 'delete', product: selected })}
-                    style={{
-                      flex: 1, padding: '8px 0', background: '#FFF1F2', color: '#DC2626',
-                      border: '1px solid #FECDD3', borderRadius: 8, fontSize: 12, fontWeight: 700,
-                      cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
-                      fontFamily: 'Arial, sans-serif', transition: 'background 0.15s',
-                    }}
-                    onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = '#FFE4E6'}
-                    onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = '#FFF1F2'}
-                  >
-                    <TrashIcon /> Delete
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div style={{
-                display: 'flex', flexDirection: 'column', alignItems: 'center',
-                justifyContent: 'center', padding: '52px 20px', textAlign: 'center',
-              }}>
-                <div style={{
-                  width: 52, height: 52, borderRadius: 14, background: '#F3F4F6',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14,
-                }}>
-                  <BoxIcon />
-                </div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>
-                  No Product Selected
-                </div>
-                <div style={{ fontSize: 11, color: '#9CA3AF', lineHeight: 1.6, maxWidth: 180 }}>
-                  Select a product from the table to view its details.
-                </div>
+            {error && (
+              <div style={{ padding: '16px 20px', color: '#B91C1C', fontSize: 12, borderBottom: '1px solid #F3F4F6' }}>
+                {error}
               </div>
             )}
+
+            <div style={{ overflowY: 'auto', maxHeight: 'calc(100vh - 220px)' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+                <colgroup>
+                  <col style={{ width: 36 }} />
+                  <col />
+                  <col style={{ width: 130 }} />
+                  <col style={{ width: 160 }} />
+                  <col style={{ width: 160 }} />
+                  <col style={{ width: 90 }} />
+                </colgroup>
+
+                <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
+                  <tr style={{ background: '#F9FAFB', borderBottom: '2px solid #E5E7EB' }}>
+                    {[
+                      { label: '#',                  align: 'center' },
+                      { label: 'Product Name',        align: 'left'   },
+                      { label: 'Category',            align: 'left'   },
+                      { label: 'Retail Price (₱)',    align: 'right'  },
+                      { label: 'Wholesale Price (₱)', align: 'right'  },
+                      { label: 'Stocks',              align: 'center' },
+                    ].map(col => (
+                      <th key={col.label} style={{
+                        padding: '11px 14px',
+                        textAlign: col.align as 'left' | 'right' | 'center',
+                        fontSize: 11, fontWeight: 700, color: '#6B7280',
+                        textTransform: 'uppercase', letterSpacing: '0.07em',
+                        whiteSpace: 'nowrap',
+                      }}>
+                        {col.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {products.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} style={{ padding: '56px 16px', textAlign: 'center', color: '#9CA3AF', fontSize: 13 }}>
+                        {loading ? 'Loading products…' : search ? 'No products match your search.' : 'No products available.'}
+                      </td>
+                    </tr>
+                  ) : products.map((p, i) => {
+                    const isSel  = selected?.id === p.id
+                    const isHov  = hoveredRow === p.id
+                    const isEven = i % 2 === 0
+                    return (
+                      <tr
+                        key={p.id}
+                        onClick={() => setSelected(prev => prev?.id === p.id ? null : p)}
+                        onMouseEnter={() => setHoveredRow(p.id)}
+                        onMouseLeave={() => setHoveredRow(null)}
+                        style={{
+                          background: isSel
+                            ? '#EFF6FF'
+                            : isHov ? '#F5F8FF'
+                            : isEven ? '#fff' : '#FAFAFA',
+                          borderBottom: '1px solid #F3F4F6',
+                          cursor: 'pointer', transition: 'background 0.1s',
+                          boxShadow: isSel ? 'inset 3px 0 0 #2563EB' : 'none',
+                        }}
+                      >
+                        <td style={{ padding: '11px 14px', textAlign: 'center', fontSize: 11, color: '#C4C9D4', fontWeight: 600 }}>
+                          {i + 1}
+                        </td>
+                        <td style={{ padding: '11px 14px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: 13, fontWeight: 600, color: '#111827' }}>{p.name}</span>
+                        </td>
+                        <td style={{ padding: '11px 14px' }}>
+                          <Badge cat={p.category} />
+                        </td>
+                        <td style={{ padding: '11px 18px 11px 14px', textAlign: 'right', fontSize: 13, fontWeight: 700, color: '#111827', whiteSpace: 'nowrap' }}>
+                          {fmt(p.retailPrice)}
+                        </td>
+                        <td style={{ padding: '11px 18px 11px 14px', textAlign: 'right', fontSize: 13, fontWeight: 800, color: '#374151', whiteSpace: 'nowrap' }}>
+                          {fmt(p.wholesalePrice)}
+                        </td>
+                        <td style={{ padding: '11px 14px', textAlign: 'center' }}>
+                          <StockChip n={p.stocks} />
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style={{ position: 'sticky', top: 82, alignSelf: 'start' }}>
+            <div style={{
+              background: '#fff', borderRadius: 12,
+              border: '1px solid #E5E7EB',
+              boxShadow: '0 1px 4px rgba(0,0,0,0.05)', overflow: 'hidden',
+            }}>
+              <div style={{ padding: '16px 18px', borderBottom: '1px solid #F3F4F6' }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#111827' }}>Product Details</div>
+                <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 1 }}>
+                  {selected ? 'Selected product' : 'No product selected'}
+                </div>
+              </div>
+
+              {selected ? (
+                <div style={{ padding: '20px 18px' }}>
+                  <Badge cat={selected.category} />
+                  <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', lineHeight: 1.35, margin: '10px 0 18px' }}>
+                    {selected.name}
+                  </div>
+
+                  {[
+                    { icon: <TagIcon />, label: 'Category', value: selected.category, fontWeight: 500 },
+                    { icon: <PesoIcon />, label: 'Retail Price', value: fmt(selected.retailPrice), fontWeight: 700 },
+                    { icon: <PesoIcon />, label: 'Wholesale Price', value: fmt(selected.wholesalePrice), fontWeight: 800 },
+                    { icon: <BoxStackIcon />, label: 'Stocks', value: `${selected.stocks} Units`, fontWeight: 500 },
+                  ].map(row => (
+                    <div key={row.label} style={{
+                      display: 'flex', alignItems: 'flex-start', gap: 9,
+                      padding: '10px 0', borderBottom: '1px solid #F3F4F6',
+                    }}>
+                      <span style={{ color: '#9CA3AF', marginTop: 2, flexShrink: 0 }}>{row.icon}</span>
+                      <div>
+                        <div style={{ fontSize: 10, fontWeight: 700, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>
+                          {row.label}
+                        </div>
+                        <div style={{ fontSize: 13, color: '#111827', fontWeight: row.fontWeight }}>
+                          {row.value}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  <div style={{
+                    marginTop: 16, padding: '14px 14px',
+                    background: 'linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 100%)',
+                    borderRadius: 10, border: '1px solid #BBF7D0',
+                  }}>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: '#16A34A', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>
+                      Gross Margin
+                    </div>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: '#15803D', letterSpacing: '-0.3px' }}>
+                      {fmt(selected.retailPrice - selected.wholesalePrice)}
+                    </div>
+                    <div style={{ fontSize: 11, color: '#4ADE80', marginTop: 3 }}>
+                      {((selected.retailPrice - selected.wholesalePrice) / selected.retailPrice * 100).toFixed(1)}% margin per unit
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+                    <button
+                      onClick={() => setModal({ type: 'edit', product: selected })}
+                      style={{
+                        flex: 1, padding: '8px 0', background: '#EFF6FF', color: '#2563EB',
+                        border: '1px solid #BFDBFE', borderRadius: 8, fontSize: 12, fontWeight: 700,
+                        cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
+                        fontFamily: 'Arial, sans-serif', transition: 'background 0.15s',
+                      }}
+                      onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = '#DBEAFE'}
+                      onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = '#EFF6FF'}
+                    >
+                      <EditIcon /> Edit
+                    </button>
+                    <button
+                      onClick={() => setModal({ type: 'delete', product: selected })}
+                      style={{
+                        flex: 1, padding: '8px 0', background: '#FFF1F2', color: '#DC2626',
+                        border: '1px solid #FECDD3', borderRadius: 8, fontSize: 12, fontWeight: 700,
+                        cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
+                        fontFamily: 'Arial, sans-serif', transition: 'background 0.15s',
+                      }}
+                      onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = '#FFE4E6'}
+                      onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = '#FFF1F2'}
+                    >
+                      <TrashIcon /> Delete
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div style={{
+                  display: 'flex', flexDirection: 'column', alignItems: 'center',
+                  justifyContent: 'center', padding: '52px 20px', textAlign: 'center',
+                }}>
+                  <div style={{
+                    width: 52, height: 52, borderRadius: 14, background: '#F3F4F6',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14,
+                  }}>
+                    <BoxIcon />
+                  </div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>
+                    No Product Selected
+                  </div>
+                  <div style={{ fontSize: 11, color: '#9CA3AF', lineHeight: 1.6, maxWidth: 180 }}>
+                    Select a product from the table to view its details.
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
+
+      {toast && <Toast message={toast} />}
 
       {modal.type === 'add' && (
         <ProductModal mode="add" onClose={closeModal} onSave={addProduct} />
@@ -810,4 +901,3 @@ export default function App() {
     </div>
   )
 }
-
