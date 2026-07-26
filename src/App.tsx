@@ -998,9 +998,7 @@ export default function App() {
               {selected ? (
                 <div style={{ padding: '20px 18px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                    {((selected.name || '').toLowerCase() !== 'test') && (
-                      <ProductImage src={getProductImage(selected)} alt={selected.name} size={72} />
-                    )}
+                    <ProductImage src={getProductImage(selected)} alt={selected.name} size={72} />
                     <div style={{ flex: 1 }}>
                       <Badge cat={selected.category} />
                       <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', lineHeight: 1.35, marginTop: 8 }}>
