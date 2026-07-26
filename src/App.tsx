@@ -136,13 +136,13 @@ const TagIcon = () => (
 )
 
 const CAT: Record<Category, { bg: string; text: string }> = {
-  Laptop:      { bg: '#DBEAFE', text: '#1D4ED8' },
-  Desktop:     { bg: '#EDE9FE', text: '#6D28D9' },
-  Monitor:     { bg: '#D1FAE5', text: '#065F46' },
-  Peripherals: { bg: '#FEF3C7', text: '#92400E' },
-  Storage:     { bg: '#FFE4E6', text: '#9F1239' },
-  Networking:  { bg: '#ECFDF5', text: '#047857' },
-  Components:  { bg: '#F0F9FF', text: '#0369A1' },
+  Laptop:      { bg: '#DBEAFE', text: '#0a0a0a' },
+  Desktop:     { bg: '#EDE9FE', text: '#09070c' },
+  Monitor:     { bg: '#D1FAE5', text: '#020303' },
+  Peripherals: { bg: '#FEF3C7', text: '#070605' },
+  Storage:     { bg: '#FFE4E6', text: '#050404' },
+  Networking:  { bg: '#ECFDF5', text: '#070a09' },
+  Components:  { bg: '#F0F9FF', text: '#040505' },
 }
 
 function Badge({ cat }: { cat: Category }) {
