@@ -762,6 +762,18 @@ export default function App() {
   const closeModal = () => setModal({ type: 'none' })
   const openResetDialog = () => setModal({ type: 'reset' })
 
+  const copyShareLink = async (productId?: string) => {
+    try {
+      const url = new URL(window.location.href)
+      if (productId) url.searchParams.set('product', productId)
+      else url.searchParams.delete('product')
+      await navigator.clipboard.writeText(url.toString())
+      showToast('Share link copied to clipboard', 'success')
+    } catch (err) {
+      showToast('Unable to copy link', 'error')
+    }
+  }
+
   async function resetInventory() {
     setLoading(true)
     setError(null)
@@ -792,12 +804,21 @@ export default function App() {
         boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
         position: 'sticky', top: 0, zIndex: 50,
       }}>
-        <div style={{ flexShrink: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#111827', lineHeight: 1.2 }}>
-            Computer Products Inventory
-          </div>
-          <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 1 }}>
-            Management System · {products.length} products
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
+          <img
+            src={selected ? getProductImage(selected) : '/logo.png'}
+            alt={selected ? selected.name : 'Computer Products'}
+            title={selected ? 'Click to copy share link for this product' : 'Click to copy app link'}
+            onClick={() => copyShareLink(selected?.id)}
+            style={{ width: 36, height: 36, borderRadius: 8, objectFit: 'cover', border: '1px solid #E5E7EB', background: '#fff', cursor: 'pointer' }}
+          />
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: '#111827', lineHeight: 1.2 }}>
+              Computer Products Inventory
+            </div>
+            <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 1 }}>
+              Management System · {products.length} products
+            </div>
           </div>
         </div>
 
@@ -939,10 +960,7 @@ export default function App() {
                           {i + 1}
                         </td>
                         <td style={{ padding: '11px 14px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                            <ProductImage src={getProductImage(p)} alt={p.name} size={42} />
-                            <span style={{ fontSize: 13, fontWeight: 600, color: '#111827', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
-                          </div>
+                          <span style={{ fontSize: 13, fontWeight: 600, color: '#111827' }}>{p.name}</span>
                         </td>
                         <td style={{ padding: '11px 14px' }}>
                           <Badge cat={p.category} />
@@ -980,7 +998,9 @@ export default function App() {
               {selected ? (
                 <div style={{ padding: '20px 18px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                    <ProductImage src={getProductImage(selected)} alt={selected.name} size={72} />
+                    {((selected.name || '').toLowerCase() !== 'test') && (
+                      <ProductImage src={getProductImage(selected)} alt={selected.name} size={72} />
+                    )}
                     <div style={{ flex: 1 }}>
                       <Badge cat={selected.category} />
                       <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', lineHeight: 1.35, marginTop: 8 }}>
