@@ -6,7 +6,7 @@
 
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
+  font-family: Arial, Arial;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -140,7 +140,7 @@ button:hover {
   border-radius: 14px;
   padding: 14px 18px;
   box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
-  font-family: Arial, sans-serif;
+  font-family: Arial, Arial;
   font-size: 13px;
   animation: toastSlideIn 240ms ease;
 }
