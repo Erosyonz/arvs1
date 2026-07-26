@@ -997,13 +997,10 @@ export default function App() {
 
               {selected ? (
                 <div style={{ padding: '20px 18px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                    <ProductImage src={getProductImage(selected)} alt={selected.name} size={72} />
-                    <div style={{ flex: 1 }}>
-                      <Badge cat={selected.category} />
-                      <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', lineHeight: 1.35, marginTop: 8 }}>
-                        {selected.name}
-                      </div>
+                  <div style={{ marginBottom: 12 }}>
+                    <Badge cat={selected.category} />
+                    <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', lineHeight: 1.35, marginTop: 8 }}>
+                      {selected.name}
                     </div>
                   </div>
 
