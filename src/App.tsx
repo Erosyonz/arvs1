@@ -702,35 +702,19 @@ export default function App() {
           background: '#fff', borderRadius: 12,
           border: '1px solid #E5E7EB', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', overflow: 'hidden',
         }}>
-          <div style={{
-            padding: '16px 20px', borderBottom: '1px solid #F3F4F6',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-          }}>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', letterSpacing: '0.04em' }}>PRODUCTS</div>
-              <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 4 }}>
-                {loading
-                  ? 'Loading products…'
-                  : error
-                    ? 'Could not load products'
-                    : search ? `${products.length} result${products.length !== 1 ? 's' : ''}` : `${products.length} items`}
-              </div>
-            </div>
-          </div>
-
           {error && (
             <div style={{ padding: '16px 20px', color: '#B91C1C', fontSize: 12, borderBottom: '1px solid #F3F4F6' }}>
               {error}
             </div>
           )}
 
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
+          <div className="table-shell" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+            <table className="inventory-table" style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
               <colgroup>
-                <col style={{ width: '56%' }} />
-                <col style={{ width: '14%' }} />
-                <col style={{ width: '14%' }} />
+                <col style={{ width: '48%' }} />
                 <col style={{ width: '16%' }} />
+                <col style={{ width: '16%' }} />
+                <col style={{ width: '20%' }} />
               </colgroup>
 
               <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
@@ -742,13 +726,25 @@ export default function App() {
                     { label: 'Stocks', align: 'center' },
                   ].map(col => (
                     <th key={col.label} style={{
-                      padding: '11px 14px',
+                      padding: '12px 14px',
                       textAlign: col.align as 'left' | 'right' | 'center',
                       fontSize: 11, fontWeight: 700, color: '#6B7280',
                       textTransform: 'uppercase', letterSpacing: '0.07em',
                       whiteSpace: 'nowrap',
+                      verticalAlign: 'top',
                     }}>
-                      {col.label}
+                      {col.label === 'Product' ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+                          <span>Product</span>
+                          <span style={{ fontSize: 10, fontWeight: 600, color: '#9CA3AF', textTransform: 'none', letterSpacing: '0', whiteSpace: 'nowrap' }}>
+                            {loading
+                              ? 'Loading products…'
+                              : error
+                                ? 'Could not load products'
+                                : search ? `${products.length} result${products.length !== 1 ? 's' : ''}` : `${products.length} item${products.length !== 1 ? 's' : ''}`}
+                          </span>
+                        </div>
+                      ) : col.label}
                     </th>
                   ))}
                 </tr>
@@ -778,19 +774,19 @@ export default function App() {
                         boxShadow: isSel ? 'inset 3px 0 0 #2563EB' : 'none',
                       }}
                     >
-                      <td style={{ padding: '11px 14px', minWidth: 220 }}>
+                      <td style={{ padding: '12px 14px', minWidth: 240 }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                           <span style={{ fontSize: 13, fontWeight: 600, color: '#111827' }}>{p.name}</span>
                           <span style={{ fontSize: 12, color: '#6B7280' }}>{p.category}</span>
                         </div>
                       </td>
-                      <td style={{ padding: '11px 14px', textAlign: 'right', fontSize: 13, fontWeight: 700, color: '#111827', whiteSpace: 'nowrap' }}>
+                      <td className="price-cell" style={{ padding: '12px 14px', textAlign: 'right', fontSize: 14, fontWeight: 700, color: '#111827', whiteSpace: 'nowrap', minWidth: 120, fontVariantNumeric: 'tabular-nums' }}>
                         {fmt(p.retailPrice)}
                       </td>
-                      <td style={{ padding: '11px 14px', textAlign: 'right', fontSize: 13, fontWeight: 700, color: '#374151', whiteSpace: 'nowrap' }}>
+                      <td className="price-cell" style={{ padding: '12px 14px', textAlign: 'right', fontSize: 14, fontWeight: 700, color: '#374151', whiteSpace: 'nowrap', minWidth: 128, fontVariantNumeric: 'tabular-nums' }}>
                         {fmt(p.wholesalePrice)}
                       </td>
-                      <td style={{ padding: '11px 14px', textAlign: 'center' }}>
+                      <td style={{ padding: '12px 14px', textAlign: 'center', minWidth: 92 }}>
                         <StockChip n={p.stocks} />
                       </td>
                     </tr>
